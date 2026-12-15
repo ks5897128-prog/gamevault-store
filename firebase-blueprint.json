@@ -1,0 +1,287 @@
+{
+  "entities": {
+    "Game": {
+      "title": "Game",
+      "description": "An AAA PC game listing in the Games Sale Cheap catalog with customizable INR pricing, discount tag, and stock status.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Unique URL-safe slug identifier for the game."
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Display title of the AAA PC game."
+        },
+        "genre": {
+          "type": "string",
+          "enum": ["Action", "RPG", "Racing", "Sports", "Shooter", "Adventure"],
+          "maxLength": 40,
+          "description": "Primary genre category for storefront filtering."
+        },
+        "platform": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 60,
+          "description": "Delivery platform or activation method (e.g., Steam Key, Offline Activation)."
+        },
+        "edition": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Game edition name (e.g., Standard Edition, Ultimate Edition)."
+        },
+        "salePriceInr": {
+          "type": "number",
+          "description": "Custom storefront selling price in Indian Rupees (INR)."
+        },
+        "originalPriceInr": {
+          "type": "number",
+          "description": "Official retail MRP in Indian Rupees (INR) for discount comparison."
+        },
+        "stockStatus": {
+          "type": "string",
+          "enum": ["in_stock", "limited", "out_of_stock"],
+          "maxLength": 24,
+          "description": "Current inventory availability."
+        },
+        "discountTag": {
+          "type": "string",
+          "maxLength": 40,
+          "description": "Optional promotional label set by the store owner."
+        },
+        "featured": {
+          "type": "boolean",
+          "description": "Whether the game is highlighted in featured storefront slots."
+        },
+        "releaseYear": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 10,
+          "description": "Release year of the title."
+        },
+        "description": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 1000,
+          "description": "Concise game synopsis and delivery details."
+        },
+        "systemRequirements": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 400,
+          "description": "Minimum PC hardware specifications."
+        },
+        "coverImage": {
+          "type": "string",
+          "maxLength": 500,
+          "description": "Local generated asset path or optional external cover URL."
+        },
+        "accentColor": {
+          "type": "string",
+          "maxLength": 20,
+          "description": "Hex accent color used for typographic SVG box art."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the game listing was last updated."
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "genre",
+        "platform",
+        "edition",
+        "salePriceInr",
+        "originalPriceInr",
+        "stockStatus",
+        "discountTag",
+        "featured",
+        "releaseYear",
+        "description",
+        "systemRequirements",
+        "coverImage",
+        "accentColor",
+        "updatedAt"
+      ]
+    },
+    "StoreSettings": {
+      "title": "StoreSettings",
+      "description": "Global storefront configuration including UPI ID and delivery contact details.",
+      "type": "object",
+      "properties": {
+        "storeName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80,
+          "description": "Storefront display name."
+        },
+        "upiId": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 80,
+          "description": "Merchant or owner UPI VPA for INR checkout."
+        },
+        "whatsappNumber": {
+          "type": "string",
+          "maxLength": 24,
+          "description": "Optional WhatsApp number for order confirmation."
+        },
+        "deliveryNote": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 400,
+          "description": "Customer instructions shown after submitting a UPI order."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of latest settings update."
+        }
+      },
+      "required": ["storeName", "upiId", "whatsappNumber", "deliveryNote", "updatedAt"]
+    },
+    "Order": {
+      "title": "Order",
+      "description": "Customer UPI order submission awaiting verification and digital fulfillment.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Unique order identifier."
+        },
+        "customerName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100,
+          "description": "Buyer full name."
+        },
+        "customerEmail": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 120,
+          "description": "Delivery email address for game credentials/keys."
+        },
+        "customerWhatsapp": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 24,
+          "description": "Buyer WhatsApp or phone number."
+        },
+        "itemIds": {
+          "type": "string",
+          "description": "Bounded list of purchased game IDs (validated as array in Firestore rules)."
+        },
+        "itemSummary": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 800,
+          "description": "Human-readable itemized breakdown of games and prices."
+        },
+        "totalInr": {
+          "type": "number",
+          "description": "Total order amount in Indian Rupees."
+        },
+        "upiId": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 80,
+          "description": "Target UPI ID used for payment."
+        },
+        "utrNumber": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 32,
+          "pattern": "^[a-zA-Z0-9]+$",
+          "description": "UPI UTR or transaction reference submitted by buyer."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["pending_verification", "delivered", "cancelled"],
+          "maxLength": 30,
+          "description": "Order fulfillment lifecycle state."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server update timestamp."
+        }
+      },
+      "required": [
+        "id",
+        "customerName",
+        "customerEmail",
+        "customerWhatsapp",
+        "itemIds",
+        "itemSummary",
+        "totalInr",
+        "upiId",
+        "utrNumber",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Authorized store administrator record.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 120
+        },
+        "role": {
+          "type": "string",
+          "enum": ["owner", "admin"],
+          "maxLength": 20
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "email", "role", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/games/{gameId}": {
+      "schema": { "$ref": "#/entities/Game" },
+      "description": "Publicly readable AAA PC game catalog; writes restricted to verified store admins."
+    },
+    "/settings/{settingId}": {
+      "schema": { "$ref": "#/entities/StoreSettings" },
+      "description": "Storefront UPI and contact settings; publicly readable, admin-only write."
+    },
+    "/orders/{orderId}": {
+      "schema": { "$ref": "#/entities/Order" },
+      "description": "Customer UPI orders; public validated creation with PII isolated strictly to store admins."
+    },
+    "/admins/{adminId}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Admin role directory."
+    }
+  }
+}

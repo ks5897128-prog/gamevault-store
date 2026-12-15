@@ -1,0 +1,193 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net: default deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Core primitives
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return isSignedIn()
+        && request.auth.token.email_verified == true
+        && (
+          request.auth.token.email == 'ks5897128@gmail.com'
+          || exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+        );
+    }
+
+    function isValidGame(data) {
+      return data.keys().hasAll([
+          'id', 'title', 'genre', 'platform', 'edition',
+          'salePriceInr', 'originalPriceInr', 'stockStatus',
+          'discountTag', 'featured', 'releaseYear', 'description',
+          'systemRequirements', 'coverImage', 'accentColor', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'title', 'genre', 'platform', 'edition',
+          'salePriceInr', 'originalPriceInr', 'stockStatus',
+          'discountTag', 'featured', 'releaseYear', 'description',
+          'systemRequirements', 'coverImage', 'accentColor', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 120
+        && data.genre is string && data.genre in ['Action', 'RPG', 'Racing', 'Sports', 'Shooter', 'Adventure']
+        && data.platform is string && data.platform.size() >= 2 && data.platform.size() <= 60
+        && data.edition is string && data.edition.size() >= 1 && data.edition.size() <= 80
+        && data.salePriceInr is number && data.salePriceInr >= 1 && data.salePriceInr <= 500000
+        && data.originalPriceInr is number && data.originalPriceInr >= data.salePriceInr && data.originalPriceInr <= 500000
+        && data.stockStatus is string && data.stockStatus in ['in_stock', 'limited', 'out_of_stock']
+        && data.discountTag is string && data.discountTag.size() <= 40
+        && data.featured is bool
+        && data.releaseYear is string && data.releaseYear.size() >= 4 && data.releaseYear.size() <= 10
+        && data.description is string && data.description.size() >= 10 && data.description.size() <= 1000
+        && data.systemRequirements is string && data.systemRequirements.size() >= 5 && data.systemRequirements.size() <= 400
+        && data.coverImage is string && data.coverImage.size() <= 500
+        && data.accentColor is string && data.accentColor.size() >= 4 && data.accentColor.size() <= 20
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidStoreSettings(data) {
+      return data.keys().hasAll(['storeName', 'upiId', 'whatsappNumber', 'deliveryNote', 'updatedAt'])
+        && data.keys().hasOnly(['storeName', 'upiId', 'whatsappNumber', 'deliveryNote', 'updatedAt'])
+        && data.storeName is string && data.storeName.size() >= 2 && data.storeName.size() <= 80
+        && data.upiId is string && data.upiId.size() >= 5 && data.upiId.size() <= 80
+        && data.whatsappNumber is string && data.whatsappNumber.size() <= 24
+        && data.deliveryNote is string && data.deliveryNote.size() >= 5 && data.deliveryNote.size() <= 400
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidOrder(data) {
+      return data.keys().hasAll([
+          'id', 'customerName', 'customerEmail', 'customerWhatsapp',
+          'itemIds', 'itemSummary', 'totalInr', 'upiId', 'utrNumber',
+          'status', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'customerName', 'customerEmail', 'customerWhatsapp',
+          'itemIds', 'itemSummary', 'totalInr', 'upiId', 'utrNumber',
+          'status', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && data.customerName is string && data.customerName.size() >= 2 && data.customerName.size() <= 100
+        && data.customerEmail is string && data.customerEmail.size() >= 5 && data.customerEmail.size() <= 120
+        && data.customerWhatsapp is string && data.customerWhatsapp.size() >= 8 && data.customerWhatsapp.size() <= 24
+        && data.itemIds is list && data.itemIds.size() >= 1 && data.itemIds.size() <= 20 && data.itemIds[0] is string
+        && data.itemSummary is string && data.itemSummary.size() >= 2 && data.itemSummary.size() <= 800
+        && data.totalInr is number && data.totalInr >= 1 && data.totalInr <= 500000
+        && data.upiId is string && data.upiId.size() >= 5 && data.upiId.size() <= 80
+        && data.utrNumber is string && data.utrNumber.size() >= 6 && data.utrNumber.size() <= 32 && data.utrNumber.matches('^[a-zA-Z0-9]+$')
+        && data.status is string && data.status in ['pending_verification', 'delivered', 'cancelled']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAdminUser(data) {
+      return data.keys().hasAll(['uid', 'email', 'role', 'createdAt'])
+        && data.keys().hasOnly(['uid', 'email', 'role', 'createdAt'])
+        && isValidId(data.uid)
+        && data.email is string && data.email.size() >= 5 && data.email.size() <= 120
+        && data.role is string && data.role in ['owner', 'admin']
+        && data.createdAt is timestamp;
+    }
+
+    // Public catalog of AAA PC games
+    match /games/{gameId} {
+      allow get: if isValidId(gameId);
+      allow list: if true;
+      allow create: if isAdmin()
+        && isValidId(gameId)
+        && isValidGame(incoming())
+        && incoming().id == gameId
+        && incoming().updatedAt == request.time;
+      allow update: if isAdmin()
+        && isValidId(gameId)
+        && isValidGame(incoming())
+        && incoming().id == existing().id
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'title', 'genre', 'platform', 'edition', 'salePriceInr',
+          'originalPriceInr', 'stockStatus', 'discountTag', 'featured',
+          'releaseYear', 'description', 'systemRequirements',
+          'coverImage', 'accentColor', 'updatedAt'
+        ]);
+      allow delete: if isAdmin() && isValidId(gameId);
+    }
+
+    // Storefront settings (UPI ID, delivery note)
+    match /settings/{settingId} {
+      allow get: if isValidId(settingId) && settingId == 'storefront';
+      allow list: if false;
+      allow create: if isAdmin()
+        && isValidId(settingId)
+        && settingId == 'storefront'
+        && isValidStoreSettings(incoming())
+        && incoming().updatedAt == request.time;
+      allow update: if isAdmin()
+        && isValidId(settingId)
+        && settingId == 'storefront'
+        && isValidStoreSettings(incoming())
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'storeName', 'upiId', 'whatsappNumber', 'deliveryNote', 'updatedAt'
+        ]);
+      allow delete: if false;
+    }
+
+    // Customer UPI orders (PII isolated to admins)
+    match /orders/{orderId} {
+      allow get: if isAdmin() && isValidId(orderId);
+      allow list: if isAdmin();
+      allow create: if isValidId(orderId)
+        && isValidOrder(incoming())
+        && incoming().id == orderId
+        && incoming().status == 'pending_verification'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isAdmin()
+        && isValidId(orderId)
+        && isValidOrder(incoming())
+        && incoming().id == existing().id
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']);
+      allow delete: if isAdmin() && isValidId(orderId);
+    }
+
+    // Admin directory
+    match /admins/{adminId} {
+      allow get: if isValidId(adminId) && (isAdmin() || (isSignedIn() && request.auth.uid == adminId));
+      allow list: if isAdmin();
+      allow create: if isAdmin()
+        && isValidId(adminId)
+        && isValidAdminUser(incoming())
+        && incoming().uid == adminId
+        && incoming().createdAt == request.time;
+      allow update: if isAdmin()
+        && isValidId(adminId)
+        && isValidAdminUser(incoming())
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().diff(existing()).affectedKeys().hasOnly(['email', 'role']);
+      allow delete: if isAdmin() && isValidId(adminId);
+    }
+  }
+}

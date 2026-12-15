@@ -1,0 +1,6 @@
+{
+  "name": "Games Sale Cheap",
+  "description": "Discounted AAA PC games digital storefront in INR with UPI checkout and customizable price management.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
